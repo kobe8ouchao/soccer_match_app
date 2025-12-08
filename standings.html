@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Live Table</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif}
+body{background-color:#0f131a;display:flex;justify-content:center;align-items:center;min-height:100vh}
+.app-container{width:375px;height:812px;background:transparent;border-radius:40px;position:relative;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,0.5);display:flex;flex-direction:column;color:white;background-size:cover;background-position:center;background-repeat:no-repeat;background-image:url('https://images.unsplash.com/photo-1522778119026-d647f0596c20?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.1.0')}
+.top-icons{position:absolute;top:15px;right:20px;color:white;font-size:14px;opacity:.7;display:flex;gap:5px}
+.status-bar-spacer{height:40px;width:100%}
+.content{flex:1;padding:0 0;overflow-y:auto;padding-bottom:120px;scrollbar-width:none;-ms-overflow-style:none}
+.content::-webkit-scrollbar{display:none}
+.leagues-bar{display:flex;gap:14px;padding:12px 14px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}
+.leagues-bar::-webkit-scrollbar{display:none}
+.league-item{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:74px;color:#cbd1dc;font-size:12px;cursor:pointer}
+.league-logo{width:56px;height:56px;border-radius:28px;background:rgba(0,0,0,0.65);display:flex;justify-content:center;align-items:center;border:1px solid rgba(255,255,255,0.18);box-shadow:0 8px 18px rgba(0,0,0,0.35);overflow:hidden}
+.league-logo img{width:100%;height:100%;object-fit:contain}
+.league-item.active .league-logo{background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.28)}
+.league-name{white-space:nowrap;max-width:72px;overflow:hidden;text-overflow:ellipsis;color:#e8ecf2}
+.upload-item .league-logo{background:rgba(255,255,255,0.08)}
+.upload-input{display:none}
+.card{margin:14px;border-radius:28px;background:linear-gradient(180deg,rgba(255,255,255,0.16) 0%,rgba(255,255,255,0.08) 100%);backdrop-filter:blur(16px) saturate(120%);-webkit-backdrop-filter:blur(16px) saturate(120%);border:1px solid rgba(255,255,255,0.18);box-shadow:0 16px 32px rgba(0,0,0,0.35)}
+.card-header{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;font-weight:700}
+.cols{display:flex;gap:24px;align-items:center;color:#cbd1dc;font-size:12px}
+.table{padding:6px 8px}
+.row{display:grid;grid-template-columns:40px 1fr 40px 50px 50px;align-items:center;gap:8px;padding:10px 10px;border-radius:18px}
+.row:not(:last-child){margin-bottom:4px}
+.row:hover{background:rgba(255,255,255,0.07)}
+.rank{width:28px;height:28px;border-radius:14px;background:rgba(255,255,255,0.12);display:flex;justify-content:center;align-items:center;font-weight:700}
+.club{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{width:24px;height:24px;border-radius:12px;background:#fff;display:flex;justify-content:center;align-items:center;overflow:hidden}
+.logo img{width:100%;height:100%;object-fit:contain}
+.name{color:#e8ecf2;font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell{color:#cbd1dc;font-size:12px;text-align:center}
+.badge-up{color:#59d26f}
+.badge-down{color:#ff6b6b}
+.bottom-nav{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);width:calc(100% - 40px);max-width:320px;height:70px;background-color:rgba(255,255,255,0.06);display:flex;justify-content:space-around;align-items:center;padding:12px 16px;border-radius:22px;backdrop-filter:blur(10px) saturate(115%);-webkit-backdrop-filter:blur(10px) saturate(115%);border:1px solid rgba(255,255,255,0.12);box-shadow:inset 0 0 3px 1px rgba(0,0,0,0.18),-2px -2px 2px rgba(255,255,255,0.04),2px 2px 3px rgba(0,0,0,0.30),0 10px 24px rgba(0,0,0,0.35);z-index:10}
+.nav-item{display:flex;flex-direction:column;align-items:center;color:#596279;cursor:pointer;font-size:12px;gap:6px}
+.nav-item i{font-size:20px}
+.nav-item.active{color:white}
+</style>
+</head>
+<body>
+<div class="app-container">
+  
+  <div class="top-icons"><i class="fas fa-signal"></i><i class="fas fa-wifi"></i><i class="fas fa-battery-full"></i></div>
+  <div class="status-bar-spacer"></div>
+  <div class="content">
+    <div class="leagues-bar" id="leaguesBar">
+      <div class="league-item upload-item" data-key="upload">
+        <div class="league-logo"><i class="fas fa-upload"></i></div>
+        <span class="league-name">Upload</span>
+        <input type="file" id="leagueUpload" class="upload-input" accept="image/*">
+      </div>
+      <div class="league-item active" data-key="premier">
+        <div class="league-logo"><img src="https://upload.wikimedia.org/wikipedia/en/f/f2/Premier_League_Logo.svg"></div>
+        <span class="league-name">Premier League</span>
+      </div>
+      <div class="league-item" data-key="laliga">
+        <div class="league-logo"><img src="https://upload.wikimedia.org/wikipedia/en/6/6e/La_Liga_logo.svg"></div>
+        <span class="league-name">La Liga</span>
+      </div>
+      <div class="league-item" data-key="ucl">
+        <div class="league-logo"><img src="https://upload.wikimedia.org/wikipedia/en/1/1f/UEFA_Champions_League_logo.svg"></div>
+        <span class="league-name">UEFA Champions</span>
+      </div>
+      <div class="league-item" data-key="fifa">
+        <div class="league-logo"><img src="https://upload.wikimedia.org/wikipedia/en/8/8f/FIFA_World_Cup_Trophy.svg"></div>
+        <span class="league-name">FIFA World Cup</span>
+      </div>
+      <div class="league-item" data-key="copa">
+        <div class="league-logo"><img src="https://upload.wikimedia.org/wikipedia/en/2/2b/Copa_Am%C3%A9rica_trophy.svg"></div>
+        <span class="league-name">Copa America</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span id="tableTitle">Live Table</span>
+        <div class="cols"><span>P</span><span style="width:50px;text-align:center">GD</span><span style="width:50px;text-align:center">Pts</span></div>
+      </div>
+  <div class="table">
+        <div id="tableRows"></div>
+      </div>
+    </div>
+  </div>
+  <footer class="bottom-nav">
+    <div class="nav-item active"><i class="fas fa-list-ol"></i><span>Table</span></div>
+    <div class="nav-item"><i class="fas fa-users"></i><span>Teams</span></div>
+    <div class="nav-item"><i class="fas fa-chart-line"></i><span>Stats</span></div>
+  </footer>
+</div>
+</body>
+<script>
+var rowsEl=document.getElementById('tableRows');
+var titleEl=document.getElementById('tableTitle');
+var data={
+  premier:{title:'Premier League',rows:[
+    {logo:'https://upload.wikimedia.org/wikipedia/en/e/eb/Manchester_City_FC_badge.svg',name:'Manchester City',p:9,gd:'+14',pts:38},
+    {logo:'https://upload.wikimedia.org/wikipedia/en/5/53/Arsenal_FC.svg',name:'Arsenal',p:9,gd:'+12',pts:37},
+    {logo:'https://upload.wikimedia.org/wikipedia/en/0/0c/Liverpool_FC.svg',name:'Liverpool',p:9,gd:'+10',pts:35},
+    {logo:'https://upload.wikimedia.org/wikipedia/en/4/4d/Tottenham_Hotspur.svg',name:'Tottenham',p:9,gd:'+6',pts:30},
+    {logo:'https://upload.wikimedia.org/wikipedia/en/c/cc/Chelsea_FC.svg',name:'Chelsea',p:9,gd:'+2',pts:21},
+    {logo:'https://upload.wikimedia.org/wikipedia/en/7/7a/Manchester_United_FC_crest.svg',name:'Man United',p:9,gd:'+1',pts:19}
+  ]},
+  laliga:{title:'La Liga',rows:[
+    {logo:'https://upload.wikimedia.org/wikipedia/en/5/56/Real_Madrid_CF.svg',name:'Real Madrid',p:10,gd:'+16',pts:40},
+    {logo:'https://upload.wikimedia.org/wikipedia/en/4/47/FC_Barcelona_%28crest%29.svg',name:'Barcelona',p:10,gd:'+11',pts:36},
+    {logo:'https://upload.wikimedia.org/wikipedia/en/f/f4/Club_Atl%C3%A9tico_de_Madrid.svg',name:'Atlético Madrid',p:10,gd:'+9',pts:33},
+    {logo:'https://upload.wikimedia.org/wikipedia/en/9/9e/Real_Sociedad_logo.svg',name:'Real Sociedad',p:10,gd:'+6',pts:29},
+    {logo:'https://upload.wikimedia.org/wikipedia/en/5/59/Athletic_Bilbao_logo.svg',name:'Athletic Bilbao',p:10,gd:'+4',pts:27},
+    {logo:'https://upload.wikimedia.org/wikipedia/en/1/1a/Sevilla_FC_logo.svg',name:'Sevilla',p:10,gd:'+1',pts:21}
+  ]},
+  ucl:{title:'UEFA Champions League',rows:[
+    {logo:'https://upload.wikimedia.org/wikipedia/en/e/eb/Manchester_City_FC_badge.svg',name:'Manchester City',p:6,gd:'+12',pts:15},
+    {logo:'https://upload.wikimedia.org/wikipedia/en/5/56/Real_Madrid_CF.svg',name:'Real Madrid',p:6,gd:'+10',pts:15},
+    {logo:'https://upload.wikimedia.org/wikipedia/en/0/0c/Liverpool_FC.svg',name:'Liverpool',p:6,gd:'+8',pts:13},
+    {logo:'https://upload.wikimedia.org/wikipedia/en/6/69/Paris_Saint-Germain_F.C..svg',name:'PSG',p:6,gd:'+5',pts:12},
+    {logo:'https://upload.wikimedia.org/wikipedia/en/9/9a/Bayern_Munich_logo.svg',name:'Bayern Munich',p:6,gd:'+6',pts:12},
+    {logo:'https://upload.wikimedia.org/wikipedia/en/c/cc/Chelsea_FC.svg',name:'Chelsea',p:6,gd:'+4',pts:10}
+  ]},
+  fifa:{title:'FIFA World Cup',rows:[
+    {logo:'https://upload.wikimedia.org/wikipedia/en/5/54/Argentina_crest.svg',name:'Argentina',p:7,gd:'+8',pts:17},
+    {logo:'https://upload.wikimedia.org/wikipedia/en/6/6a/France_national_football_team_logo.svg',name:'France',p:7,gd:'+7',pts:16},
+    {logo:'https://upload.wikimedia.org/wikipedia/en/6/66/Brazil_national_football_team_logo.svg',name:'Brazil',p:7,gd:'+6',pts:15},
+    {logo:'https://upload.wikimedia.org/wikipedia/en/9/9f/England_national_football_team_crest.svg',name:'England',p:7,gd:'+5',pts:14},
+    {logo:'https://upload.wikimedia.org/wikipedia/en/0/0f/Spain_national_football_team_badge.png',name:'Spain',p:7,gd:'+3',pts:13},
+    {logo:'https://upload.wikimedia.org/wikipedia/en/3/3f/Germany_national_football_team_logo_2018.svg',name:'Germany',p:7,gd:'+2',pts:12}
+  ]},
+  copa:{title:'Copa America',rows:[
+    {logo:'https://upload.wikimedia.org/wikipedia/en/5/54/Argentina_crest.svg',name:'Argentina',p:6,gd:'+10',pts:16},
+    {logo:'https://upload.wikimedia.org/wikipedia/en/6/66/Brazil_national_football_team_logo.svg',name:'Brazil',p:6,gd:'+7',pts:15},
+    {logo:'https://upload.wikimedia.org/wikipedia/en/6/6c/Uruguay_national_football_team_logo.svg',name:'Uruguay',p:6,gd:'+5',pts:13},
+    {logo:'https://upload.wikimedia.org/wikipedia/en/3/34/Colombia_national_football_team_logo.svg',name:'Colombia',p:6,gd:'+4',pts:12},
+    {logo:'https://upload.wikimedia.org/wikipedia/en/5/58/Peru_national_football_team_logo.svg',name:'Peru',p:6,gd:'+1',pts:9},
+    {logo:'https://upload.wikimedia.org/wikipedia/en/f/f3/Chile_national_football_team_logo.svg',name:'Chile',p:6,gd:'+0',pts:8}
+  ]}
+};
+function render(key){var d=data[key];titleEl.textContent=d.title;var html='';for(var i=0;i<d.rows.length;i++){var r=d.rows[i];html+=`<div class="row"><div class="rank">${i+1}</div><div class="club"><div class="logo"><img src="${r.logo}"></div><span class="name">${r.name}</span></div><div class="cell">${r.p}</div><div class="cell">${r.gd}</div><div class="cell">${r.pts}</div></div>`;}rowsEl.innerHTML=html;}
+function setActive(el){var items=document.querySelectorAll('#leaguesBar .league-item');for(var i=0;i<items.length;i++){items[i].classList.remove('active');}el.classList.add('active');}
+render('premier');
+var bar=document.getElementById('leaguesBar');
+bar.addEventListener('click',function(e){var item=e.target.closest('.league-item');if(!item)return;var key=item.getAttribute('data-key');if(key==='upload'){document.getElementById('leagueUpload').click();return;}setActive(item);render(key);});
+var up=document.getElementById('leagueUpload');
+up.addEventListener('change',function(){var file=up.files&&up.files[0];if(!file)return;var reader=new FileReader();reader.onload=function(){var item=document.querySelector('#leaguesBar .upload-item');var logo=item.querySelector('.league-logo');logo.innerHTML='<img src="'+reader.result+'">';item.querySelector('.league-name').textContent=file.name.replace(/\.[^/.]+$/,'');setActive(item);titleEl.textContent='Custom';rowsEl.innerHTML='';};reader.readAsDataURL(file);});
+</script>
+</html>

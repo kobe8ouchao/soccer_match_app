@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dual Liquid Glass UI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #050505;
+            /* 液态玻璃表面 - 通透，带微妙渐变 */
+            --liquid-glass-surface: linear-gradient(
+                135deg, 
+                rgba(255, 255, 255, 0.12) 0%, 
+                rgba(255, 255, 255, 0.03) 100%
+            );
+            /* 特色大卡片的玻璃材质，稍微深一点，突出内容 */
+            --featured-glass-surface: linear-gradient(
+                135deg, 
+                rgba(255, 255, 255, 0.08) 0%, 
+                rgba(0, 0, 0, 0.2) 100%
+            );
+            /* 液态光感边缘 */
+            --liquid-edge-light: inset 0 1px 1px rgba(255, 255, 255, 0.3), inset 0 -1px 1px rgba(0, 0, 0, 0.3);
+            /* 激活状态的液态填充 (紫色) */
+            --active-liquid-fill: linear-gradient(135deg, rgba(220, 100, 255, 0.9) 0%, rgba(130, 0, 255, 0.7) 100%);
+            /* 激活状态的光晕 */
+            --active-glow: 0 8px 32px 0 rgba(170, 0, 255, 0.5);
+            /* 直播红色液体 */
+            --live-liquid-fill: linear-gradient(135deg, rgba(255, 50, 50, 0.9) 0%, rgba(200, 0, 0, 0.8) 100%);
+            --live-glow: 0 4px 15px rgba(255, 0, 0, 0.4);
+
+            
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.6);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: #000;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start; /* 顶部对齐 */
+            gap: 60px; /* 两个手机之间的间距 */
+            min-height: 100vh;
+            padding: 50px 20px;
+            /* 宽幅背景光晕 */
+            background: radial-gradient(circle at 20% 30%, #4a007a 0%, #000000 60%),
+                        radial-gradient(circle at 80% 70%, #2a0053 0%, #000000 60%);
+            overflow-x: auto; /* 允许小屏幕横向滚动查看 */
+        }
+
+        /* --- 通用手机外壳 --- */
+        .phone-frame {
+            width: 390px;
+            height: 844px;
+            background-color: #0a0a0a;
+            border-radius: 50px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 0 8px #111, 0 30px 60px rgba(0,0,0,0.6);
+            display: flex;
+            flex-direction: column;
+            /* 内部深色背景 */
+            background: radial-gradient(circle at 50% 20%, #2a0a45 0%, #050505 70%);
+            flex-shrink: 0; /* 防止挤压 */
+        }
+
+        /* 背景轮播 */
+        .bg-slideshow {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+        }
+
+        .bg-slideshow::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(rgba(0,0,0,0.12), rgba(0,0,0,0.12));
+            pointer-events: none;
+        }
+
+        .bg-slideshow .slide {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            opacity: 0;
+            animation: bgFade 18s ease-in-out infinite;
+            will-change: opacity;
+        }
+
+        .bg-slideshow .s1 { background-image: url('https://images.unsplash.com/photo-1522778119026-d647f0596c20?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'); animation-delay: 0s; }
+        .bg-slideshow .s2 { background-image: url('https://images.unsplash.com/photo-1527871369852-eb58cb2b54e2?q=80&w=1931&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'); animation-delay: 6s; }
+        .bg-slideshow .s3 { background-image: url('https://images.unsplash.com/photo-1585170236738-aadfce97f025?q=80&w=2063&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'); animation-delay: 12s; }
+
+        @keyframes bgFade {
+            0% { opacity: 0; }
+            5% { opacity: 1; }
+            30% { opacity: 1; }
+            35% { opacity: 0; }
+            100% { opacity: 0; }
+        }
+
+        /* --- 通用组件 --- */
+        .dynamic-island {
+            position: absolute;
+            top: 11px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 125px;
+            height: 36px;
+            background-color: #000;
+            border-radius: 20px;
+            z-index: 20;
+        }
+
+        .status-bar {
+            height: 50px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 25px;
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            position: relative;
+            z-index: 10;
+            margin-top: 5px;
+        }
+
+        .icon-btn, .arrow-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 16px;
+            background: var(--liquid-glass-surface);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: var(--liquid-edge-light);
+        }
+
+        /* 通用标题栏 */
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 25px;
+            margin-bottom: 15px;
+        }
+        .section-title {
+            color: white;
+            font-size: 18px;
+            font-weight: 700;
+        }
+        .see-all {
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        /* 通用比赛小卡片 (用于 Upcoming 和 Schedule) */
+        .match-card {
+            background: var(--liquid-glass-surface);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: var(--liquid-edge-light), 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+            border-radius: 28px;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .team { display: flex; align-items: center; gap: 12px; width: 35%; }
+        .team.right { flex-direction: row-reverse; text-align: right; }
+        .team-logo { width: 36px; height: 36px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3)); }
+        .team-name { color: white; font-size: 13px; font-weight: 600; }
+        .match-info { display: flex; flex-direction: column; align-items: center; width: 30%; }
+        .vs-badge { background: var(--active-liquid-fill); width: 28px; height: 18px; border-radius: 10px; font-size: 9px; font-weight: 800; display: flex; justify-content: center; align-items: center; color: white; margin-bottom: 4px; box-shadow: 0 2px 8px rgba(189, 0, 255, 0.4); }
+        .match-date { font-size: 10px; color: var(--text-secondary); margin-bottom: 2px; }
+        .match-time { font-size: 12px; color: white; font-weight: 700; }
+
+        /* 通用底部导航 */
+        .bottom-nav-container {
+            position: absolute; bottom: 35px; left: 0; width: 100%; display: flex; justify-content: center; z-index: 50;
+        }
+        .bottom-nav {
+            background: rgba(20, 20, 20, 0.5);
+            backdrop-filter: blur(25px) saturate(150%);
+            padding: 10px; border-radius: 45px; display: flex; gap: 10px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1);
+        }
+        .nav-item {
+            height: 48px; width: 48px; border-radius: 24px; display: flex; justify-content: center; align-items: center;
+            color: rgba(255, 255, 255, 0.5); background: rgba(255, 255, 255, 0.05); transition: all 0.3s ease;
+        }
+        .nav-item i { font-size: 18px; }
+        .nav-item.active {
+            width: auto; padding: 0 24px; background: var(--active-liquid-fill); color: white;
+            box-shadow: var(--active-glow), inset 0 2px 3px rgba(255, 255, 255, 0.3);
+        }
+        .nav-item.active i { margin-right: 10px; font-size: 16px; }
+        .nav-text { display: none; font-size: 14px; font-weight: 600; }
+        .nav-item.active .nav-text { display: block; }
+        .content-scroll { flex: 1; overflow-y: auto; padding-bottom: 110px; mask-image: linear-gradient(to bottom, black 90%, transparent 100%); position: relative; z-index: 2; }
+        .content-scroll::-webkit-scrollbar { display: none; }
+
+        /* =========================================
+           特定于 Phone 1 (Home Screen) 的样式
+        ========================================= */
+        .home-header {
+            padding: 15px 25px; display: flex; justify-content: space-between; align-items: center;
+        }
+        .user-profile { display: flex; align-items: center; gap: 12px; }
+        .user-img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,0.2); }
+        .greeting { font-size: 12px; color: var(--text-secondary); display: block; }
+        .username { font-size: 18px; font-weight: 700; color: white; }
+        .header-actions { display: flex; gap: 10px; }
+
+        .search-bar {
+            margin: 5px 25px 25px; padding: 14px 20px; border-radius: 25px;
+            display: flex; align-items: center; gap: 12px; color: var(--text-secondary);
+            background: var(--liquid-glass-surface); backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.15); box-shadow: var(--liquid-edge-light);
+        }
+        .search-bar input { background: transparent; border: none; outline: none; color: white; font-size: 14px; flex: 1; }
+        .search-bar input::placeholder { color: var(--text-secondary); }
+
+        /* 带图标的分类芯片 */
+        .sport-chips {
+            display: flex; gap: 12px; padding: 0 25px 25px; overflow-x: auto; scrollbar-width: none;
+        }
+        .sport-chips::-webkit-scrollbar { display: none; }
+        .sport-chip {
+            padding: 12px 20px; border-radius: 30px; display: flex; align-items: center; gap: 8px;
+            font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.7);
+            background: var(--liquid-glass-surface); backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.15); box-shadow: var(--liquid-edge-light);
+        }
+        .sport-chip i { font-size: 16px; }
+        .sport-chip.active {
+            background: var(--active-liquid-fill); color: white; border: 1px solid rgba(255,255,255,0.3);
+            box-shadow: var(--active-glow), inset 0 2px 3px rgba(255, 255, 255, 0.3);
+        }
+
+        /* 特色直播大卡片 */
+        .featured-match-container { padding: 0 25px 25px; position: relative; }
+        .live-badge-container {
+            display: flex; justify-content: center; position: absolute; top: -12px; left: 0; width: 100%; z-index: 5;
+        }
+        .live-badge {
+            background: var(--live-liquid-fill); padding: 6px 16px; border-radius: 20px;
+            font-size: 12px; font-weight: 700; color: white; display: flex; align-items: center; gap: 6px;
+            box-shadow: var(--live-glow), inset 0 2px 3px rgba(255,255,255,0.3); border: 1px solid rgba(255,50,50,0.5);
+        }
+        .live-dot { width: 8px; height: 8px; background: white; border-radius: 50%; box-shadow: 0 0 5px rgba(255,255,255,0.8); }
+        
+        .featured-match-card {
+            /* 使用稍深一点的玻璃材质 */
+            background: var(--featured-glass-surface);
+            backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px);
+            border-radius: 35px; padding: 35px 25px 25px; /* Top padding accommodates the badge */
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: var(--liquid-edge-light), 0 15px 40px -10px rgba(0,0,0,0.6);
+            display: flex; flex-direction: column; align-items: center;
+        }
+        .league-name { font-size: 14px; color: var(--text-secondary); margin-bottom: 15px; font-weight: 500; }
+        .featured-content { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 25px; }
+        .featured-team { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 30%; }
+        .featured-logo { width: 60px; height: 60px; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.4)); }
+        .featured-team-name { font-weight: 700; font-size: 14px; }
+        .featured-score-block { text-align: center; }
+        .match-day { font-size: 11px; color: var(--text-secondary); margin-bottom: 5px; }
+        .featured-score { font-size: 36px; font-weight: 800; letter-spacing: 2px; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+        
+        .scorers-list { display: flex; justify-content: space-between; width: 100%; font-size: 11px; color: var(--text-secondary); border-top: 1px solid rgba(255,255,255,0.1); padding-top: 15px; }
+        .scorer-item { margin-bottom: 4px; display: flex; align-items: center; gap: 4px; }
+        .scorer-item i { font-size: 8px; color: rgba(255,255,255,0.8); }
+        
+        .pagination-dots { display: flex; justify-content: center; gap: 6px; margin-bottom: 20px; }
+        .dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.2); }
+        .dot.active { width: 18px; background: var(--active-liquid-fill); border-radius: 4px; }
+        
+        .upcoming-section { padding: 0 25px; }
+
+
+        /* =========================================
+           特定于 Phone 2 (Schedule Screen) 的样式 (继承自上一轮)
+        ========================================= */
+        .schedule-header { padding: 15px 25px; display: flex; justify-content: space-between; align-items: center; }
+        .header-title { color: white; font-size: 20px; font-weight: 700; }
+        .month-nav { display: flex; justify-content: space-between; align-items: center; padding: 10px 25px 15px; color: white; }
+        .month-title { font-size: 15px; font-weight: 600; }
+        .date-picker { display: flex; padding: 10px 25px; gap: 14px; overflow-x: auto; scrollbar-width: none; padding-bottom: 20px; }
+        .date-picker::-webkit-scrollbar { display: none; }
+        .date-pill {
+            display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 58px; height: 78px; border-radius: 32px;
+            background: var(--liquid-glass-surface); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: var(--liquid-edge-light), 0 4px 10px rgba(0,0,0,0.1); color: var(--text-secondary); font-size: 12px; transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .date-pill .day { font-size: 17px; font-weight: 600; color: white; margin-bottom: 4px; }
+        .date-pill.active {
+            background: var(--active-liquid-fill); border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: inset 0 3px 5px rgba(255, 255, 255, 0.4), inset 0 -3px 5px rgba(0, 0, 0, 0.2), var(--active-glow);
+            height: 88px; min-width: 64px; margin-top: -5px; transform: scale(1.05);
+        }
+        .date-pill.active .day, .date-pill.active span { color: white; }
+        .cat-scroll { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding: 0 25px 15px; }
+        .cat-scroll::-webkit-scrollbar { display: none; }
+        .cat-chip {
+            padding: 10px 20px; border-radius: 24px; font-size: 11px; font-weight: 700; letter-spacing: 1px; white-space: nowrap;
+            background: var(--liquid-glass-surface); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: var(--liquid-edge-light); color: rgba(255, 255, 255, 0.7);
+        }
+        .schedule-list { padding: 0 25px; }
+.detail-header { background: var(--active-liquid-fill); border-radius: 28px; padding: 18px; display: flex; align-items: center; justify-content: space-between; color: white; box-shadow: var(--active-glow); }
+        .detail-team { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 28%; }
+        .detail-logo { width: 54px; height: 54px; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.4)); }
+        .detail-name { font-weight: 700; font-size: 13px; }
+        .detail-score { text-align: center; width: 44%; }
+        .detail-score .digits { font-size: 36px; font-weight: 800; letter-spacing: 2px; }
+        .detail-score .minute { font-size: 11px; font-weight: 700; margin-top: 4px; }
+        .cta-watch { margin-top: 14px; background: rgba(255,255,255,0.92); color: #2a0053; font-weight: 800; border-radius: 16px; height: 36px; display: inline-flex; align-items: center; justify-content: center; padding: 0 16px; }
+
+        .detail-tabs { display: flex; gap: 18px; padding: 16px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+        .detail-tab { font-size: 12px; color: var(--text-secondary); padding-bottom: 10px; }
+        .detail-tab.active { color: white; font-weight: 700; border-bottom: 2px solid white; }
+
+        .stats-list { display: flex; flex-direction: column; gap: 12px; }
+        .stat-row { background: var(--liquid-glass-surface); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.12); box-shadow: var(--liquid-edge-light); border-radius: 20px; padding: 12px 14px; display: grid; grid-template-columns: 24% 52% 24%; align-items: center; color: white; }
+        .stat-label { font-size: 12px; color: var(--text-secondary); }
+        .stat-bar { height: 8px; background: rgba(255,255,255,0.12); border-radius: 6px; position: relative; overflow: hidden; }
+        .bar-left { position: absolute; left: 0; top: 0; bottom: 0; background: var(--active-liquid-fill); }
+        .bar-right { position: absolute; right: 0; top: 0; bottom: 0; background: rgba(255,255,255,0.35); }
+        .stat-num { text-align: right; font-size: 12px; }
+
+        .standings-header { padding: 0 25px; display: flex; justify-content: space-between; align-items: center; }
+        .standings-title { color: white; font-size: 20px; font-weight: 700; }
+        .standings-list { padding: 0 25px; display: flex; flex-direction: column; gap: 10px; }
+        .rank-row { background: var(--liquid-glass-surface); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.12); box-shadow: var(--liquid-edge-light); border-radius: 20px; padding: 12px 14px; display: grid; grid-template-columns: 12% 46% 14% 28%; align-items: center; color: white; }
+        .rank-pill { width: 28px; height: 28px; border-radius: 14px; display: flex; justify-content: center; align-items: center; background: rgba(255,255,255,0.08); font-weight: 800; }
+        .rank-top { background: var(--active-liquid-fill); box-shadow: var(--active-glow); }
+        .rank-team { display: flex; align-items: center; gap: 10px; }
+        .rank-logo { width: 24px; height: 24px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3)); }
+        .rank-name { font-size: 13px; font-weight: 700; }
+        .rank-pts { font-size: 13px; font-weight: 800; text-align: center; }
+        .rank-record { font-size: 12px; color: var(--text-secondary); text-align: right; }
+
+        .lineup-section { padding: 0 25px 25px; }
+        .lineup-meta { display: flex; justify-content: space-between; align-items: center; margin: 12px 0; }
+        .lineup-chip { background: var(--liquid-glass-surface); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.12); box-shadow: var(--liquid-edge-light); color: white; font-size: 12px; font-weight: 700; padding: 8px 12px; border-radius: 16px; }
+        .lineup-board { background: var(--liquid-glass-surface); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.12); box-shadow: var(--liquid-edge-light), 0 10px 30px -10px rgba(0,0,0,0.5); border-radius: 28px; padding: 14px; }
+        .pitch { position: relative; height: 360px; border-radius: 20px; background:
+            radial-gradient(circle at 50% 0%, rgba(255,255,255,0.12), transparent 60%),
+            linear-gradient(to bottom, rgba(255,255,255,0.12), rgba(255,255,255,0.04)),
+            repeating-linear-gradient(90deg, rgba(255,255,255,0.06) 0 1px, transparent 1px 78px);
+            outline: 1px solid rgba(255,255,255,0.18);
+        }
+        .player-dot { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+        .player-badge { width: 28px; height: 28px; border-radius: 14px; display: flex; justify-content: center; align-items: center; font-size: 12px; font-weight: 800; color: white; box-shadow: 0 6px 12px rgba(0,0,0,0.4); }
+        .home { background: linear-gradient(135deg, #ff4d6d, #b0002a); }
+        .away { background: linear-gradient(135deg, #4d7dff, #002ab0); }
+        .player-name { font-size: 11px; color: white; text-shadow: 0 2px 6px rgba(0,0,0,0.6); font-weight: 700; }
+
+        .event-list { display: flex; flex-direction: column; gap: 12px; padding: 0 25px 25px; }
+        .half-header { background: var(--liquid-glass-surface); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.12); box-shadow: var(--liquid-edge-light); border-radius: 16px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; color: white; font-size: 13px; font-weight: 700; }
+        .event-row { background: var(--liquid-glass-surface); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.12); box-shadow: var(--liquid-edge-light); border-radius: 16px; padding: 10px 14px; display: grid; grid-template-columns: 12% 58% 30%; align-items: center; color: white; }
+        .event-minute { font-size: 12px; color: var(--text-secondary); }
+        .event-text { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+        .event-right-text { font-size: 12px; text-align: right; }
+        .card-yellow { width: 10px; height: 14px; background: #ffd400; border-radius: 2px; box-shadow: 0 2px 6px rgba(0,0,0,0.4); }
+        .card-red { width: 10px; height: 14px; background: #ff3b30; border-radius: 2px; box-shadow: 0 2px 6px rgba(0,0,0,0.4); }
+        .timeline { position: relative; padding: 0 25px 25px; }
+        .timeline::before { content:''; position:absolute; left:50%; top:0; bottom:0; width:2px; background: rgba(255,255,255,0.18); border-radius:2px; }
+        .timeline-item { display:grid; grid-template-columns: 48% 4% 48%; align-items:center; margin: 12px 0; }
+        .timeline-item .node { grid-column: 2 / 3; display:flex; justify-content:center; align-items:center; }
+        .timeline-item .dot { width:10px; height:10px; border-radius:50%; background: rgba(255,255,255,0.9); box-shadow: 0 0 8px rgba(255,255,255,0.6); }
+        .timeline-item .dot-goal { background: #8a2be2; box-shadow: 0 0 10px rgba(170,0,255,0.6); }
+        .timeline-item .dot-yellow { background: #ffd400; }
+        .timeline-item .dot-red { background: #ff3b30; }
+        .timeline-item .dot-sub { background: #00c853; }
+        .timeline-item .content { display:flex; align-items:center; gap:8px; color:white; }
+        .timeline-item .minute { font-size:12px; color: var(--text-secondary); }
+        .timeline-item.home .content { grid-column: 1 / 2; justify-content:flex-start; }
+        .timeline-item.home .spacer { grid-column: 3 / 4; }
+        .timeline-item.away .spacer { grid-column: 1 / 2; }
+        .timeline-item.away .content { grid-column: 3 / 4; justify-content:flex-start; }
+
+    </style>
+</head>
+<body>
+
+    <div class="phone-frame">
+        <div class="bg-slideshow">
+            <!-- <div class="slide s1"></div>
+            <div class="slide s2"></div>
+            <div class="slide s3"></div> -->
+        </div>
+        <div class="dynamic-island"></div>
+        <div class="status-bar">
+            <span>9:41</span>
+            <div style="display: flex; gap: 6px;"><i class="fas fa-signal"></i><i class="fas fa-wifi"></i><i class="fas fa-battery-full"></i></div>
+        </div>
+
+        <header class="home-header">
+            <div class="user-profile">
+                <img src="https://i.pravatar.cc/150?img=8" alt="Profile" class="user-img">
+                <div class="user-info">
+                    <span class="greeting">Good Morning!</span>
+                    <span class="username">Rain Altman</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="icon-btn"><i class="fas fa-comment-dots"></i></div>
+                <div class="icon-btn"><i class="fas fa-bell"></i></div>
+            </div>
+        </header>
+
+        <div class="content-scroll">
+            <div class="search-bar">
+                <i class="fas fa-search"></i>
+                <input type="text" placeholder="Search server">
+            </div>
+
+            <div class="sport-chips">
+                <div class="sport-chip active">
+                    <i class="far fa-futbol"></i> Football
+                </div>
+                <div class="sport-chip">
+                    <i class="fas fa-basketball-ball"></i> Basketball
+                </div>
+                <div class="sport-chip">
+                    <i class="fas fa-table-tennis"></i> Tennis
+                </div>
+            </div>
+
+            <div class="section-header">
+                <span class="section-title">Live Match (3)</span>
+                <span class="see-all">See All</span>
+            </div>
+
+            <div class="featured-match-container">
+                <div class="live-badge-container">
+                    <div class="live-badge">
+                        <div class="live-dot"></div> Live 77:36
+                    </div>
+                </div>
+                <div class="featured-match-card">
+                    <span class="league-name">Champions League</span>
+                    <div class="featured-content">
+                        <div class="featured-team">
+                            <img src="https://upload.wikimedia.org/wikipedia/en/a/a7/Paris_Saint-Germain_F.C..svg" alt="PSG" class="featured-logo">
+                            <span class="featured-team-name">PSG</span>
+                        </div>
+                        <div class="featured-score-block">
+                            <span class="match-day">Match Day 2</span>
+                            <div class="featured-score">3 - 2</div>
+                        </div>
+                        <div class="featured-team">
+                            <img src="https://upload.wikimedia.org/wikipedia/en/5/56/Real_Madrid_CF.svg" alt="Madrid" class="featured-logo">
+                            <span class="featured-team-name">MADRID</span>
+                        </div>
+                    </div>
+                    <div class="scorers-list">
+                        <div class="scorers-left">
+                            <div class="scorer-item">Gonçalo Ramos <i class="far fa-futbol"></i></div>
+                            <div class="scorer-item">Dembélé <i class="far fa-futbol"></i></div>
+                        </div>
+                        <div class="scorers-right" style="text-align: right;">
+                             <div class="scorer-item" style="flex-direction: row-reverse;">Rodrygo <i class="far fa-futbol"></i></div>
+                             <div class="scorer-item" style="flex-direction: row-reverse;">Bellingham <i class="far fa-futbol"></i></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="pagination-dots">
+                <div class="dot"></div>
+                <div class="dot active"></div>
+                <div class="dot"></div>
+                <div class="dot"></div>
+            </div>
+
+            <div class="section-header">
+                <span class="section-title">Upcoming (7)</span>
+            </div>
+            <div class="upcoming-section">
+                 <div class="match-card">
+                    <div class="team">
+                        <img src="https://upload.wikimedia.org/wikipedia/en/c/cc/Chelsea_FC.svg" alt="Chelsea" class="team-logo">
+                        <span class="team-name">Chelsea</span>
+                    </div>
+                    <div class="match-info">
+                        <div class="vs-badge">VS</div>
+                        <span class="match-date">Today</span>
+                        <span class="match-time">08:00 PM</span>
+                    </div>
+                    <div class="team right">
+                        <img src="https://upload.wikimedia.org/wikipedia/en/e/eb/Manchester_City_FC_badge.svg" alt="City" class="team-logo">
+                        <span class="team-name">Man City</span>
+                    </div>
+                </div>
+                 <div class="match-card" style="opacity: 0.7">
+                    <div class="team">
+                        <img src="https://upload.wikimedia.org/wikipedia/en/5/53/Arsenal_FC.svg" alt="Arsenal" class="team-logo">
+                        <span class="team-name">Arsenal</span>
+                    </div>
+                    <div class="match-info">
+                        <div class="vs-badge">VS</div>
+                        <span class="match-date">Today</span>
+                        <span class="match-time">10:00 PM</span>
+                    </div>
+                    <div class="team right">
+                        <img src="https://upload.wikimedia.org/wikipedia/en/4/47/FC_Barcelona_%28crest%29.svg" alt="Barca" class="team-logo">
+                        <span class="team-name">Barcelona</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="bottom-nav-container">
+            <nav class="bottom-nav">
+                <div class="nav-item active">
+                    <i class="fas fa-home"></i>
+                    <span class="nav-text">Home</span>
+                </div>
+                <div class="nav-item">
+                    <i class="far fa-calendar-alt"></i>
+                </div>
+                <div class="nav-item">
+                    <i class="fas fa-tv"></i>
+                </div>
+                <div class="nav-item">
+                    <i class="far fa-user"></i>
+                </div>
+            </nav>
+        </div>
+    </div>
+
+    <div class="phone-frame">
+        <div class="bg-slideshow">
+            <!-- <div class="slide s1"></div>
+            <div class="slide s2"></div>
+            <div class="slide s3"></div> -->
+        </div>
+        <div class="dynamic-island"></div>
+        <div class="status-bar">
+            <span>9:41</span>
+            <div style="display: flex; gap: 6px;"><i class="fas fa-signal"></i><i class="fas fa-wifi"></i><i class="fas fa-battery-full"></i></div>
+        </div>
+
+        <header class="schedule-header">
+            <div class="user-profile">
+                <img src="https://i.pravatar.cc/150?img=8" alt="Profile" class="user-img">
+                <div class="user-info">
+                    <span class="greeting">Good Morning!</span>
+                    <span class="username">Rain Altman</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="icon-btn"><i class="fas fa-comment-dots"></i></div>
+                <div class="icon-btn"><i class="fas fa-bell"></i></div>
+            </div></header>
+
+        <div class="content-scroll">
+            <div class="month-nav">
+                <div class="arrow-btn"><i class="fas fa-chevron-left"></i></div>
+                <div class="month-title">September 2025</div>
+                <div class="arrow-btn"><i class="fas fa-chevron-right"></i></div>
+            </div>
+
+            <div class="date-picker">
+                <div class="date-pill"><span class="day">02</span><span>Fri</span></div>
+                <div class="date-pill"><span class="day">03</span><span>Sat</span></div>
+                <div class="date-pill"><span class="day">04</span><span>Sun</span></div>
+                <div class="date-pill active"><span class="day">05</span><span>Mon</span></div>
+                <div class="date-pill"><span class="day">06</span><span>Tue</span></div>
+                <div class="date-pill"><span class="day">07</span><span>Wed</span></div>
+            </div>
+
+            <div class="section-header">
+                <span class="section-title">Categoric</span>
+            </div>
+            <div class="cat-scroll">
+                <div class="cat-chip" style="background: var(--active-liquid-fill); color: white; box-shadow: var(--active-glow); border:none;">PREMIER LEAGUE</div>
+                <div class="cat-chip">UEFA</div>
+                <div class="cat-chip">LALIGA</div>
+            </div>
+
+            <div class="schedule-list">
+                <div class="match-card">
+                    <div class="team">
+                        <img src="https://upload.wikimedia.org/wikipedia/en/c/cc/Chelsea_FC.svg" alt="Chelsea" class="team-logo">
+                        <span class="team-name">Chelsea</span>
+                    </div>
+                    <div class="match-info">
+                        <div class="vs-badge">VS</div>
+                        <span class="match-date">Today</span>
+                        <span class="match-time">08:00 PM</span>
+                    </div>
+                    <div class="team right">
+                        <img src="https://upload.wikimedia.org/wikipedia/en/e/eb/Manchester_City_FC_badge.svg" alt="City" class="team-logo">
+                        <span class="team-name">Man City</span>
+                    </div>
+                </div>
+                <div class="match-card">
+                    <div class="team">
+                        <img src="https://upload.wikimedia.org/wikipedia/en/5/53/Arsenal_FC.svg" alt="Arsenal" class="team-logo">
+                        <span class="team-name">Arsenal</span>
+                    </div>
+                    <div class="match-info">
+                        <div class="vs-badge">VS</div>
+                        <span class="match-date">Today</span>
+                        <span class="match-time">10:00 PM</span>
+                    </div>
+                    <div class="team right">
+                        <img src="https://upload.wikimedia.org/wikipedia/en/4/47/FC_Barcelona_%28crest%29.svg" alt="Barca" class="team-logo">
+                        <span class="team-name">Barcelona</span>
+                    </div>
+                </div>
+                 <div class="match-card">
+                    <div class="team">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/6/67/Borussia_Dortmund_logo.svg" alt="BVB" class="team-logo">
+                        <span class="team-name">BVB</span>
+                    </div>
+                    <div class="match-info">
+                        <div class="vs-badge">VS</div>
+                        <span class="match-date">Today</span>
+                        <span class="match-time">11:00 PM</span>
+                    </div>
+                    <div class="team right">
+                        <img src="https://upload.wikimedia.org/wikipedia/en/7/7a/Manchester_United_FC_crest.svg" alt="Man Utd" class="team-logo">
+                        <span class="team-name">Man Utd</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bottom-nav-container">
+            <nav class="bottom-nav">
+                <div class="nav-item">
+                    <i class="fas fa-home"></i>
+                </div>
+                <div class="nav-item active">
+                    <i class="far fa-calendar-alt"></i>
+                    <span class="nav-text">Soccer</span>
+                </div>
+                <div class="nav-item">
+                    <i class="fas fa-tv"></i>
+                </div>
+                <div class="nav-item">
+                    <i class="far fa-user"></i>
+                </div>
+            </nav>
+        </div>
+    </div>
+
+     <div class="phone-frame">
+        <div class="bg-slideshow">
+            <!-- <div class="slide s1"></div>
+            <div class="slide s2"></div>
+            <div class="slide s3"></div> -->
+        </div>
+        <div class="dynamic-island"></div>
+        <div class="status-bar">
+            <span>9:41</span>
+            <div style="display: flex; gap: 6px;"><i class="fas fa-signal"></i><i class="fas fa-wifi"></i><i class="fas fa-battery-full"></i></div>
+        </div>
+
+        <header class="schedule-header">
+            <div class="header-title">Standings</div>
+            <div class="icon-btn"><i class="far fa-futbol"></i></div>
+         </header>
+         <div class="content-scroll">
+            <div class="search-bar">
+                <i class="fas fa-search"></i>
+                <input type="text" placeholder="Search server">
+            </div>
+            <div class="standings-header">
+                <span class="section-title">Premier League</span>
+                <span class="see-all">2025</span>
+            </div>
+            <br>
+            <div class="standings-list">
+                <div class="rank-row"><div class="rank-pill rank-top">1</div><div class="rank-team"><img class="rank-logo" src="https://upload.wikimedia.org/wikipedia/en/5/53/Arsenal_FC.svg"><span class="rank-name">Arsenal</span></div><div class="rank-pts">78</div><div class="rank-record">W24 D6 L4</div></div>
+                <div class="rank-row"><div class="rank-pill rank-top">2</div><div class="rank-team"><img class="rank-logo" src="https://upload.wikimedia.org/wikipedia/en/e/eb/Manchester_City_FC_badge.svg"><span class="rank-name">Man City</span></div><div class="rank-pts">76</div><div class="rank-record">W23 D7 L4</div></div>
+                <div class="rank-row"><div class="rank-pill rank-top">3</div><div class="rank-team"><img class="rank-logo" src="https://upload.wikimedia.org/wikipedia/en/0/0c/Liverpool_FC.svg"><span class="rank-name">Liverpool</span></div><div class="rank-pts">72</div><div class="rank-record">W22 D6 L6</div></div>
+                <div class="rank-row"><div class="rank-pill">4</div><div class="rank-team"><img class="rank-logo" src="https://upload.wikimedia.org/wikipedia/en/c/cc/Chelsea_FC.svg"><span class="rank-name">Chelsea</span></div><div class="rank-pts">66</div><div class="rank-record">W20 D6 L8</div></div>
+                <div class="rank-row"><div class="rank-pill">5</div><div class="rank-team"><img class="rank-logo" src="https://upload.wikimedia.org/wikipedia/en/f/fc/Tottenham_Hotspur.svg"><span class="rank-name">Spurs</span></div><div class="rank-pts">61</div><div class="rank-record">W18 D7 L9</div></div>
+                <div class="rank-row"><div class="rank-pill">6</div><div class="rank-team"><img class="rank-logo" src="https://upload.wikimedia.org/wikipedia/en/7/7a/Manchester_United_FC_crest.svg"><span class="rank-name">Man Utd</span></div><div class="rank-pts">58</div><div class="rank-record">W17 D7 L10</div></div>
+                <div class="rank-row"><div class="rank-pill">7</div><div class="rank-team"><img class="rank-logo" src="https://upload.wikimedia.org/wikipedia/en/8/8b/Newcastle_United_Logo.svg"><span class="rank-name">Newcastle</span></div><div class="rank-pts">54</div><div class="rank-record">W16 D6 L12</div></div>
+                <div class="rank-row"><div class="rank-pill">8</div><div class="rank-team"><img class="rank-logo" src="https://upload.wikimedia.org/wikipedia/en/0/02/Leicester_City_crest.svg"><span class="rank-name">Leicester</span></div><div class="rank-pts">49</div><div class="rank-record">W14 D7 L13</div></div>
+                <div class="rank-row"><div class="rank-pill">9</div><div class="rank-team"><img class="rank-logo" src="https://upload.wikimedia.org/wikipedia/en/0/0c/West_Ham_United_FC.svg"><span class="rank-name">West Ham</span></div><div class="rank-pts">45</div><div class="rank-record">W13 D6 L15</div></div>
+                <div class="rank-row"><div class="rank-pill">10</div><div class="rank-team"><img class="rank-logo" src="https://upload.wikimedia.org/wikipedia/en/8/82/Everton_FC_logo.svg"><span class="rank-name">Everton</span></div><div class="rank-pts">41</div><div class="rank-record">W12 D5 L17</div></div>
+            </div>
+            </div>
+       
+
+        <div class="bottom-nav-container">
+            <nav class="bottom-nav">
+                <div class="nav-item">
+                    <i class="fas fa-home"></i>
+                </div>
+                <div class="nav-item active">
+                    <i class="far fa-calendar-alt"></i>
+                    <span class="nav-text">Soccer</span>
+                </div>
+                <div class="nav-item">
+                    <i class="fas fa-tv"></i>
+                </div>
+                <div class="nav-item">
+                    <i class="far fa-user"></i>
+                </div>
+            </nav>
+        </div>
+    </div>
+
+    <div class="phone-frame">
+        <div class="bg-slideshow">
+            <div class="slide s1"></div>
+            <div class="slide s2"></div>
+            <div class="slide s3"></div>
+        </div>
+        <div class="dynamic-island"></div>
+        <div class="status-bar">
+            <span>9:41</span>
+            <div style="display: flex; gap: 6px;"><i class="fas fa-signal"></i><i class="fas fa-wifi"></i><i class="fas fa-battery-full"></i></div>
+        </div>
+        <header class="home-header">
+            <div class="user-profile">
+                <img src="https://i.pravatar.cc/150?img=15" alt="Profile" class="user-img">
+                <div class="user-info">
+                    <span class="greeting">Line Up</span>
+                    <span class="username">Arsenal vs Chelsea</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="icon-btn"><i class="fas fa-share-alt"></i></div>
+                <div class="icon-btn"><i class="fas fa-bell"></i></div>
+            </div>
+        </header>
+        <div class="content-scroll">
+            <div class="featured-match-container" style="padding-top:0">
+                <div class="detail-header">
+                    <div class="detail-team">
+                        <img class="detail-logo" src="https://upload.wikimedia.org/wikipedia/en/5/53/Arsenal_FC.svg" alt="Arsenal">
+                        <span class="detail-name">Arsenal</span>
+                    </div>
+                    <div class="detail-score">
+                        <div class="digits">1 - 1</div>
+                        <div class="minute">72′</div>
+                        <div class="cta-watch"><i class="fas fa-tv" style="margin-right:8px"></i>Live</div>
+                    </div>
+                    <div class="detail-team">
+                        <img class="detail-logo" src="https://upload.wikimedia.org/wikipedia/en/c/cc/Chelsea_FC.svg" alt="Chelsea">
+                        <span class="detail-name">Chelsea</span>
+                    </div>
+                </div>
+            </div>
+            <div class="lineup-section">
+                <div class="lineup-meta">
+                    <span class="lineup-chip">4-3-3</span>
+                    <span class="lineup-chip">Formation</span>
+                    <span class="lineup-chip">4-2-3-1</span>
+                </div>
+                <div class="lineup-board">
+                    <div class="pitch">
+                        <div class="player-dot" style="top:6%; left:48%"><div class="player-badge home">1</div><span class="player-name">GK</span></div>
+                        <div class="player-dot" style="top:22%; left:18%"><div class="player-badge home">12</div><span class="player-name">LB</span></div>
+                        <div class="player-dot" style="top:22%; left:48%"><div class="player-badge home">2</div><span class="player-name">CB</span></div>
+                        <div class="player-dot" style="top:22%; left:78%"><div class="player-badge home">6</div><span class="player-name">RB</span></div>
+                        <div class="player-dot" style="top:40%; left:28%"><div class="player-badge home">8</div><span class="player-name">CM</span></div>
+                        <div class="player-dot" style="top:40%; left:48%"><div class="player-badge home">41</div><span class="player-name">CM</span></div>
+                        <div class="player-dot" style="top:40%; left:68%"><div class="player-badge home">10</div><span class="player-name">AM</span></div>
+                        <div class="player-dot" style="top:60%; left:20%"><div class="player-badge home">7</div><span class="player-name">LW</span></div>
+                        <div class="player-dot" style="top:60%; left:48%"><div class="player-badge home">14</div><span class="player-name">ST</span></div>
+                        <div class="player-dot" style="top:60%; left:76%"><div class="player-badge home">19</div><span class="player-name">RW</span></div>
+                        <div class="player-dot" style="bottom:6%; left:48%"><div class="player-badge away">1</div><span class="player-name">GK</span></div>
+                        <div class="player-dot" style="bottom:22%; left:20%"><div class="player-badge away">49</div><span class="player-name">LB</span></div>
+                        <div class="player-dot" style="bottom:22%; left:38%"><div class="player-badge away">5</div><span class="player-name">CB</span></div>
+                        <div class="player-dot" style="bottom:22%; left:58%"><div class="player-badge away">34</div><span class="player-name">CB</span></div>
+                        <div class="player-dot" style="bottom:22%; left:76%"><div class="player-badge away">24</div><span class="player-name">RB</span></div>
+                        <div class="player-dot" style="bottom:40%; left:38%"><div class="player-badge away">25</div><span class="player-name">DM</span></div>
+                        <div class="player-dot" style="bottom:40%; left:58%"><div class="player-badge away">8</div><span class="player-name">CM</span></div>
+                        <div class="player-dot" style="bottom:60%; left:30%"><div class="player-badge away">20</div><span class="player-name">AM</span></div>
+                        <div class="player-dot" style="bottom:60%; left:48%"><div class="player-badge away">27</div><span class="player-name">SS</span></div>
+                        <div class="player-dot" style="bottom:60%; left:66%"><div class="player-badge away">68</div><span class="player-name">RW</span></div>
+                        <div class="player-dot" style="bottom:76%; left:48%"><div class="player-badge away">20</div><span class="player-name">ST</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="bottom-nav-container">
+            <nav class="bottom-nav">
+                <div class="nav-item"><i class="fas fa-home"></i></div>
+                <div class="nav-item active"><i class="fas fa-users"></i><span class="nav-text">Line Up</span></div>
+                <div class="nav-item"><i class="fas fa-tv"></i></div>
+                <div class="nav-item"><i class="far fa-user"></i></div>
+            </nav>
+        </div>
+    </div>
+
+    <div class="phone-frame">
+        <div class="bg-slideshow">
+            <!-- <div class="slide s1"></div>
+            <div class="slide s2"></div>
+            <div class="slide s3"></div> -->
+        </div>
+        <div class="dynamic-island"></div>
+        <div class="status-bar">
+            <span>9:41</span>
+            <div style="display: flex; gap: 6px;"><i class="fas fa-signal"></i><i class="fas fa-wifi"></i><i class="fas fa-battery-full"></i></div>
+        </div>
+        <header class="home-header">
+            <div class="user-profile">
+                <img src="https://i.pravatar.cc/150?img=17" alt="Profile" class="user-img">
+                <div class="user-info">
+                    <span class="greeting">Summary</span>
+                    <span class="username">Arsenal vs Chelsea</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="icon-btn"><i class="fas fa-share"></i></div>
+                <div class="icon-btn"><i class="fas fa-bell"></i></div>
+            </div>
+        </header>
+        <div class="content-scroll">
+            <div class="featured-match-container" style="padding-top:0">
+                <div class="detail-header">
+                    <div class="detail-team">
+                        <img class="detail-logo" src="https://upload.wikimedia.org/wikipedia/en/5/53/Arsenal_FC.svg" alt="Arsenal">
+                        <span class="detail-name">Arsenal</span>
+                    </div>
+                    <div class="detail-score">
+                        <div class="digits">1 - 1</div>
+                        <div class="minute">72′</div>
+                        <div class="cta-watch"><i class="fas fa-play" style="margin-right:8px"></i>Watch Now</div>
+                    </div>
+                    <div class="detail-team">
+                        <img class="detail-logo" src="https://upload.wikimedia.org/wikipedia/en/c/cc/Chelsea_FC.svg" alt="Chelsea">
+                        <span class="detail-name">Chelsea</span>
+                    </div>
+                </div>
+            </div>
+            <div class="timeline">
+                <div class="half-header"><span>1st half</span><span>1 - 0</span></div>
+                <div class="timeline-item">
+                    <div class="content"><span class="minute">12′</span><span class="event-text"><i class="far fa-futbol"></i> Viktor Gyokeres</span><span class="event-right-text">(Martin Odegaard)</span></div>
+                    <div class="node"><span class="dot dot-goal"></span></div>
+                    <div class="spacer"></div>
+                </div>
+                <div class="timeline-item">
+                    <div class="spacer"></div>
+                    <div class="node"><span class="dot dot-yellow"></span></div>
+                    <div class="content"><span class="minute">33′</span><span class="event-text"><div class="card-yellow"></div> Viktor Gyokeres</span><span class="event-right-text">Joao Pedro <div class="card-yellow" style="display:inline-block;margin-left:6px"></div> 42′</span></div>
+                </div>
+                <div class="half-header"><span>2nd half</span><span>1 - 1</span></div>
+                <div class="timeline-item">
+                    <div class="content"><span class="minute">47′</span><span class="event-text"><i class="far fa-futbol"></i> Cole Palmer</span><span class="event-right-text">(Estevao)</span></div>
+                    <div class="node"><span class="dot dot-goal"></span></div>
+                    <div class="spacer"></div>
+                </div>
+                <div class="timeline-item">
+                    <div class="spacer"></div>
+                    <div class="node"><span class="dot dot-sub"></span></div>
+                    <div class="content"><span class="minute">60′</span><span class="event-text"><i class="fas fa-arrow-up"></i> Alejandro Garnacho</span><span class="event-right-text">(Jamie Gittens)</span></div>
+                </div>
+                <div class="timeline-item">
+                    <div class="content"><span class="minute">68′</span><span class="event-text"><div class="card-yellow"></div> William Saliba</span><span class="event-right-text"></span></div>
+                    <div class="node"><span class="dot dot-yellow"></span></div>
+                    <div class="spacer"></div>
+                </div>
+            </div>
+        </div>
+        <div class="bottom-nav-container">
+            <nav class="bottom-nav">
+                <div class="nav-item"><i class="fas fa-home"></i></div>
+                <div class="nav-item active"><i class="fas fa-list"></i><span class="nav-text">Summary</span></div>
+                <div class="nav-item"><i class="fas fa-tv"></i></div>
+                <div class="nav-item"><i class="far fa-user"></i></div>
+            </nav>
+        </div>
+    </div>
+
+</body>
+</html>

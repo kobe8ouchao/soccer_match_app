@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arsenal Lineup UI - 1:1 Replication</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* 全局样式 */
+        body {
+            background-color: #f0f2f5; /* 页面背景，比 UI 容器稍深 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        /* 手机/应用容器 */
+        .app-container {
+            width: 375px;
+            height: 667px;
+            background-color: #fff; /* 主 UI 背景色 */
+            border-radius: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        /* 战术板/球场容器 */
+        .pitch-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background-color: #f7f7f7; /* 战术板的浅灰色背景 */
+            border-radius: 20px;
+            border: 1px solid #eee;
+            box-sizing: border-box;
+        }
+
+        /* 球场线条 */
+        .pitch-line {
+            position: absolute;
+            background-color: #ddd; /* 浅灰色线条 */
+        }
+
+        /* 仅保留边框，去掉这些区域的背景填充 */
+        .pitch-line.penalty-top,
+        .pitch-line.penalty-bottom,
+        .pitch-line.goal-top,
+        .pitch-line.goal-bottom {
+            background: transparent;
+        }
+
+        /* 顶部禁区 (上部) */
+        .penalty-top {
+            top: 0;
+            left: 20%;
+            width: 60%;
+            height: 90px;
+            border: 1px solid #ddd;
+            border-top: none;
+            border-bottom-left-radius: 10px;
+            border-bottom-right-radius: 10px;
+        }
+        
+        /* 底部禁区 (下部) */
+        .penalty-bottom {
+            bottom: 0;
+            left: 20%;
+            width: 60%;
+            height: 90px;
+            border: 1px solid #ddd;
+            border-bottom: none;
+            border-top-left-radius: 10px;
+            border-top-right-radius: 10px;
+        }
+
+        /* 中线 */
+        .half-line {
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 1px;
+        }
+
+        /* 中圈 */
+        .center-circle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 80px;
+            height: 80px;
+            border: 1px solid #ddd;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #f7f7f7;
+        }
+
+        .goal-top {
+            position: absolute;
+            top: 0;
+            left: 36.5%;
+            width: 27%;
+            height: 50px;
+            border: 1px solid #ddd;
+            border-top: none;
+            border-bottom-left-radius: 8px;
+            border-bottom-right-radius: 8px;
+        }
+        .goal-bottom {
+            position: absolute;
+            bottom: 0;
+            left: 36.5%;
+            width: 27%;
+            height: 50px;
+            border: 1px solid #ddd;
+            border-bottom: none;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+        }
+
+        .penalty-spot-top {
+            position: absolute;
+            top: 80px;
+            left: 50%;
+            width: 6px;
+            height: 6px;
+            background: #ddd;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .penalty-spot-bottom {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            width: 6px;
+            height: 6px;
+            background: #ddd;
+            border-radius: 50%;
+            transform: translate(-50%, 50%);
+        }
+
+        .arc-top {
+            position: absolute;
+            top: 90px;
+            left: 50%;
+            width: 100px;
+            height: 50px;
+            border: 1px solid #ddd;
+            border-bottom: none;
+            border-top-left-radius: 100px;
+            border-top-right-radius: 100px;
+            transform: translateX(-50%) rotate(180deg);
+            background: transparent;
+        }
+        .arc-bottom {
+            position: absolute;
+            bottom: 90px;
+            left: 50%;
+            width: 100px;
+            height: 50px;
+            border: 1px solid #ddd;
+            border-top: none;
+            border-bottom-left-radius: 100px;
+            border-bottom-right-radius: 100px;
+            transform: translateX(-50%) rotate(180deg);
+            background: transparent;
+        }
+
+        /* 小禁区（位于大禁区内），下方翻转 180° */
+        .inner-goal-top,
+        .inner-goal-bottom {
+            position: absolute;
+            left: 36.5%;
+            width: 27%;
+            height: 38px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: transparent;
+        }
+        .inner-goal-top { top: 60px; border-top: none; }
+        .inner-goal-bottom { bottom: 60px; border-bottom: none; transform: rotate(90deg); }
+
+        /* 球员点位容器 */
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="pitch-container">
+            <div class="pitch-line penalty-top"></div>
+            <div class="pitch-line penalty-bottom"></div>
+            <div class="pitch-line goal-top"></div>
+            <div class="pitch-line goal-bottom"></div>
+            <div class="center-circle"></div>
+            <div class="pitch-line half-line"></div>
+            
+            <!-- <div class="penalty-spot-top"></div>
+            <div class="penalty-spot-bottom"></div> -->
+            <div class="arc-top"></div>
+            <div class="arc-bottom"></div>
+            <!-- <div class="inner-goal-top"></div>
+            <div class="inner-goal-bottom"></div> -->
+
+            
+
+        </div>
+    </div>
+
+</body>
+</html>

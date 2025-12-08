@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liquid Glass Soccer Center</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #050505;
+            --main-purple: #6A0DAD; /* 主紫色调 */
+            --accent-purple: #8A2BE2; /* 稍亮的强调紫色 */
+            
+            /* Liquid Glass Parameters */
+            --glass-bg: rgba(30, 30, 30, 0.4);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --blur-amount: 30px; 
+
+            /* 激活态 Liquid Fill & Glow (参考之前成功的样式) */
+            --active-liquid-fill: linear-gradient(135deg, var(--accent-purple) 0%, var(--main-purple) 100%);
+            --active-glow: 0 4px 20px 0 rgba(138, 43, 226, 0.6);
+
+            /* Neumorphic Glass Shadow (用于凸出效果) */
+            --neumorphic-shadow: 
+                /* 内部高光/阴影 */
+                inset 0px 0px 4px 1px rgba(0,0,0, 0.3), 
+                -3px -3px 4px rgba(255,255,255, 0.05), /* 顶部高光 */
+                3px 3px 6px rgba(0,0,0, 0.4),         /* 底部阴影 */
+                /* 外部浮动阴影 */
+                0px 4px 25px rgba(0,0,0, 0.3);
+
+            --text-primary: #ffffff;
+            --text-secondary: rgba(235, 235, 245, 0.6);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            /* 强制使用苹果系统字体或 Inter */
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 30px 0;
+            /* 背景光晕：模仿原图的深紫色氛围 */
+            background: radial-gradient(circle at 50% 10%, #30005a 0%, #000000 60%);
+        }
+
+        /* --- 手机外壳 --- */
+        .phone-frame {
+            width: 393px;
+            height: 852px;
+            background: var(--bg-color);
+            border-radius: 55px;
+            position: relative;
+            overflow: hidden;
+            border: 6px solid #1c1c1c; 
+            box-shadow: 0 0 0 2px #333, 0 30px 70px rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            
+            /* 内部深色背景 */
+            background: radial-gradient(circle at 50% 20%, #20003c 0%, #050505 70%);
+        }
+
+        /* --- 通用组件 --- */
+        .dynamic-island {
+            position: absolute;
+            top: 11px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 126px;
+            height: 37px;
+            background-color: black;
+            border-radius: 20px;
+            z-index: 20;
+        }
+
+        .status-bar {
+            height: 54px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 35px;
+            color: white;
+            font-size: 15px;
+            font-weight: 600;
+            position: relative;
+            z-index: 10;
+            margin-top: 5px;
+        }
+
+        /* ------------------ 标题栏 & 导航 ------------------ */
+
+        .header-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 25px;
+        }
+
+        .header-title {
+            color: white;
+            font-size: 20px;
+            font-weight: 700;
+        }
+        
+        .round-icon-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 16px;
+            /* 玻璃材质 */
+            background: var(--glass-bg);
+            backdrop-filter: blur(var(--blur-amount));
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--neumorphic-shadow);
+            transition: all 0.3s ease;
+        }
+        
+        .month-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 25px 15px;
+            color: white;
+        }
+        .month-title {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        /* ------------------ 日期选择器 ------------------ */
+        .date-picker {
+            display: flex;
+            padding: 10px 25px;
+            gap: 12px;
+            overflow-x: scroll;
+            scrollbar-width: none;
+            padding-bottom: 20px;
+        }
+        .date-picker::-webkit-scrollbar { display: none; }
+
+        .date-pill {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-width: 58px;
+            height: 78px;
+            border-radius: 32px;
+            
+            /* 玻璃材质 */
+            background: var(--glass-bg);
+            backdrop-filter: blur(var(--blur-amount));
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--neumorphic-shadow);
+            
+            color: var(--text-secondary);
+            font-size: 12px;
+            transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+            flex-shrink: 0;
+        }
+        .date-pill .day { 
+            font-size: 17px; 
+            font-weight: 700; 
+            color: white; 
+            margin-bottom: 4px; 
+        }
+
+        /* 激活态：Liquid Fill */
+        .date-pill.active {
+            background: var(--active-liquid-fill);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: var(--active-glow), inset 0 3px 5px rgba(255, 255, 255, 0.2);
+            height: 85px; 
+            min-width: 62px; 
+            transform: scale(1.05);
+        }
+        .date-pill.active .day, .date-pill.active span { color: white; }
+        
+        /* ------------------ 类别芯片 ------------------ */
+
+        .category-header {
+            padding: 0 25px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .cat-scroll {
+            display: flex;
+            gap: 12px;
+            overflow-x: scroll;
+            scrollbar-width: none;
+            padding: 0 25px 25px;
+        }
+        .cat-scroll::-webkit-scrollbar { display: none; }
+
+        .cat-chip {
+            padding: 10px 20px;
+            border-radius: 24px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+            flex-shrink: 0;
+
+            /* 玻璃材质 */
+            background: var(--glass-bg);
+            backdrop-filter: blur(var(--blur-amount));
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--neumorphic-shadow);
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        /* 激活态：Liquid Fill */
+        .cat-chip.active {
+            background: var(--active-liquid-fill);
+            color: white;
+            box-shadow: var(--active-glow), inset 0 1px 3px rgba(255, 255, 255, 0.3);
+            border: none;
+        }
+        
+        /* ------------------ 比赛列表卡片 ------------------ */
+        
+        .schedule-list { 
+            padding: 0 25px; 
+            flex: 1;
+            overflow-y: scroll;
+            scrollbar-width: none;
+            padding-bottom: 120px; /* 留出底部导航空间 */
+            mask-image: linear-gradient(to bottom, black 90%, transparent 100%); /* 渐变底部遮罩 */
+        }
+        .schedule-list::-webkit-scrollbar { display: none; }
+
+        .match-card {
+            /* 玻璃材质 */
+            background: var(--glass-bg);
+            backdrop-filter: blur(var(--blur-amount));
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--neumorphic-shadow);
+            
+            border-radius: 26px;
+            padding: 16px 20px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .team { 
+            display: flex; 
+            flex-direction: column;
+            align-items: center; 
+            gap: 8px; 
+            width: 35%; 
+        }
+        .team-logo { 
+            width: 50px; 
+            height: 50px; 
+            object-fit: contain; 
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3)); 
+        }
+        .team-name { 
+            color: white; 
+            font-size: 13px; 
+            font-weight: 500;
+            text-align: center;
+        }
+
+        .match-info { 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            width: 30%; 
+            color: var(--text-secondary);
+        }
+        .vs-badge { 
+            background: var(--active-liquid-fill); 
+            width: 36px; 
+            height: 20px; 
+            border-radius: 10px; 
+            font-size: 10px; 
+            font-weight: 800; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            color: white; 
+            margin-bottom: 6px; 
+            box-shadow: 0 2px 8px rgba(138, 43, 226, 0.4); 
+        }
+        .match-date { 
+            font-size: 10px; 
+            margin-bottom: 2px; 
+        }
+        .match-time { 
+            font-size: 13px; 
+            color: white; 
+            font-weight: 700; 
+        }
+        
+        /* ------------------ 底部导航栏 ------------------ */
+
+        .bottom-nav-container {
+            position: absolute; 
+            bottom: 30px; 
+            left: 0; 
+            width: 100%; 
+            display: flex; 
+            justify-content: center; 
+            z-index: 50;
+        }
+        .bottom-nav {
+            /* Dock 玻璃效果 */
+            background: rgba(40, 40, 40, 0.3);
+            backdrop-filter: blur(50px) saturate(150%);
+            padding: 10px; 
+            border-radius: 35px; 
+            display: flex; 
+            gap: 10px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5); 
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .nav-item {
+            height: 48px; 
+            width: 48px; 
+            border-radius: 24px; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center;
+            color: rgba(255, 255, 255, 0.5); 
+            background: rgba(255, 255, 255, 0.05); 
+            transition: all 0.3s ease;
+        }
+        .nav-item i { font-size: 18px; }
+        .nav-item.active {
+            width: auto; 
+            padding: 0 24px; 
+            background: var(--active-liquid-fill); 
+            color: white;
+            box-shadow: var(--active-glow), inset 0 2px 3px rgba(255, 255, 255, 0.3);
+        }
+        .nav-item.active i { margin-right: 10px; font-size: 16px; }
+        .nav-text { display: none; font-size: 14px; font-weight: 600; }
+        .nav-item.active .nav-text { display: block; }
+
+    </style>
+</head>
+<body>
+
+    <div class="phone-frame">
+        <div class="dynamic-island"></div>
+        <div class="status-bar">
+            <span>9:41</span>
+            <div style="display: flex; gap: 6px;"><i class="fas fa-signal"></i><i class="fas fa-wifi"></i><i class="fas fa-battery-full"></i></div>
+        </div>
+
+        <header class="header-section">
+            <div class="header-title">Soccer Center</div>
+            <div class="round-icon-btn"><i class="far fa-calendar-alt"></i></div>
+        </header>
+
+        <div class="month-nav">
+            <div class="round-icon-btn" style="width: 38px; height: 38px; font-size: 14px;"><i class="fas fa-chevron-left"></i></div>
+            <div class="month-title">September 2025</div>
+            <div class="round-icon-btn" style="width: 38px; height: 38px; font-size: 14px;"><i class="fas fa-chevron-right"></i></div>
+        </div>
+
+        <div class="date-picker">
+            <div class="date-pill" style="opacity: 0.5;"><span class="day">02</span><span>Fri</span></div>
+            <div class="date-pill" style="opacity: 0.7;"><span class="day">03</span><span>Sat</span></div>
+            <div class="date-pill" style="opacity: 0.8;"><span class="day">04</span><span>Sun</span></div>
+            <div class="date-pill active"><span class="day">05</span><span>Mon</span></div>
+            <div class="date-pill"><span class="day">06</span><span>Tue</span></div>
+            <div class="date-pill"><span class="day">07</span><span>Wed</span></div>
+            <div class="date-pill" style="opacity: 0.8;"><span class="day">08</span><span>Thu</span></div>
+        </div>
+
+        <div class="category-header">Categoric</div>
+        <div class="cat-scroll">
+            <div class="cat-chip active">PREMIER LEAGUE</div>
+            <div class="cat-chip">UEFA</div>
+            <div class="cat-chip">LALIGA</div>
+            <div class="cat-chip">BUNDES LIGA</div>
+            <div class="cat-chip">SERIE A</div>
+        </div>
+
+        <div class="schedule-list">
+            <div class="match-card">
+                <div class="team">
+                    <img src="https://upload.wikimedia.org/wikipedia/en/c/cc/Chelsea_FC.svg" alt="Chelsea" class="team-logo">
+                    <span class="team-name">Chelsea</span>
+                </div>
+                <div class="match-info">
+                    <div class="vs-badge">VS</div>
+                    <span class="match-date">Today</span>
+                    <span class="match-time">08:00 PM</span>
+                </div>
+                <div class="team">
+                    <img src="https://upload.wikimedia.org/wikipedia/en/e/eb/Manchester_City_FC_badge.svg" alt="Man City" class="team-logo">
+                    <span class="team-name">Man City</span>
+                </div>
+            </div>
+
+            <div class="match-card">
+                <div class="team">
+                    <img src="https://upload.wikimedia.org/wikipedia/en/5/53/Arsenal_FC.svg" alt="Arsenal" class="team-logo">
+                    <span class="team-name">Arsenal</span>
+                </div>
+                <div class="match-info">
+                    <div class="vs-badge">VS</div>
+                    <span class="match-date">Today</span>
+                    <span class="match-time">10:00 PM</span>
+                </div>
+                <div class="team">
+                    <img src="https://upload.wikimedia.org/wikipedia/en/4/47/FC_Barcelona_%28crest%29.svg" alt="Barcelona" class="team-logo">
+                    <span class="team-name">Barcelona</span>
+                </div>
+            </div>
+
+            <div class="match-card">
+                <div class="team">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/6/67/Borussia_Dortmund_logo.svg" alt="BVB" class="team-logo">
+                    <span class="team-name">BVB</span>
+                </div>
+                <div class="match-info">
+                    <div class="vs-badge">VS</div>
+                    <span class="match-date">Today</span>
+                    <span class="match-time">11:00 PM</span>
+                </div>
+                <div class="team">
+                    <img src="https://upload.wikimedia.org/wikipedia/en/7/7a/Manchester_United_FC_crest.svg" alt="Man United" class="team-logo">
+                    <span class="team-name">Man United</span>
+                </div>
+            </div>
+            
+            <div class="match-card">
+                <div class="team">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/d/d0/Logo_of_AC_Milan.svg" alt="AC Milan" class="team-logo">
+                    <span class="team-name">AC Milan</span>
+                </div>
+                <div class="match-info">
+                    <div class="vs-badge">VS</div>
+                    <span class="match-date">Tomorrow</span>
+                    <span class="match-time">01:00 AM</span>
+                </div>
+                <div class="team">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/1/14/Juventus_FC_2017_logo.svg" alt="Juventus" class="team-logo">
+                    <span class="team-name">Juventus</span>
+                </div>
+            </div>
+
+            <div class="match-card">
+                <div class="team">
+                    <img src="https://upload.wikimedia.org/wikipedia/en/b/b4/Tottenham_Hotspur.svg" alt="Tottenham" class="team-logo">
+                    <span class="team-name">Tottenham</span>
+                </div>
+                <div class="match-info">
+                    <div class="vs-badge">VS</div>
+                    <span class="match-date">Tomorrow</span>
+                    <span class="match-time">03:00 AM</span>
+                </div>
+                <div class="team">
+                    <img src="https://upload.wikimedia.org/wikipedia/en/0/0c/Liverpool_FC.svg" alt="Liverpool" class="team-logo">
+                    <span class="team-name">Liverpool</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="bottom-nav-container">
+            <nav class="bottom-nav">
+                <div class="nav-item">
+                    <i class="fas fa-home"></i>
+                </div>
+                <div class="nav-item active">
+                    <i class="far fa-futbol"></i>
+                    <span class="nav-text">Soccer</span>
+                </div>
+                <div class="nav-item">
+                    <i class="fas fa-camera"></i> </div>
+                <div class="nav-item">
+                    <i class="far fa-user"></i>
+                </div>
+            </nav>
+        </div>
+    </div>
+
+</body>
+</html>
